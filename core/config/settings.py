@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     HELIUS_RPC_URL: str = ""
     DISCORD_WEBHOOK_URL: str = ""
 
+    ENABLE_ENTITY_SYNC: bool = False
     extra_stable_mints: List[str] = Field(default_factory=list)
 
     model_config = SettingsConfigDict(
