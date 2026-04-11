@@ -1,7 +1,7 @@
 {
   "$schema": "https://railway.com/railway.schema.json",
   "deploy": {
-    "startCommand": "sh -c 'export PYTHONPATH=/app && python scripts/bootstrap_db.py'",
+    "startCommand": "sh -c 'cd /app && PYTHONPATH=/app python -m scripts.bootstrap_db'",
     "restartPolicyType": "NEVER"
   }
 }
