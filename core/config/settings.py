@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     RAW_DB_NAME: str = "solana_tracker_raw"
 
     API_PORT: int = 8000
+    LOG_LEVEL: str = "INFO"
 
     REDIS_URL: str = "redis://localhost:6379/0"
     HELIUS_API_KEY: str = ""
