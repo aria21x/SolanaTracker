@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pymysql
+from pymysql.constants import CLIENT
 
 from core.config.settings import settings
 
@@ -19,19 +20,44 @@ def main() -> None:
     schema_path = Path(__file__).resolve().parent / "db" / "schema_mysql.sql"
     sql = schema_path.read_text(encoding="utf-8")
 
-    conn = pymysql.connect(
-        host=settings.MYSQL_HOST,
-        port=int(settings.MYSQL_PORT),
-        user=settings.MYSQL_USER,
-        password=settings.MYSQL_PASSWORD,
-        autocommit=True,
-        charset="utf8mb4",
-    )
+    connect_kwargs = {
+        "autocommit": True,
+        "charset": "utf8mb4",
+        "client_flag": CLIENT.MULTI_STATEMENTS,
+    }
+
+    if getattr(settings, "MYSQL_URL", None):
+        connect_kwargs["host"] = None
+        conn = pymysql.connect(
+            **{
+                "user": None,
+                "password": None,
+                "database": None,
+                "autocommit": True,
+                "charset": "utf8mb4",
+                "client_flag": CLIENT.MULTI_STATEMENTS,
+                "defer_connect": False,
+                "host": settings.MYSQL_HOST,
+                "port": int(settings.MYSQL_PORT),
+                "user": settings.MYSQL_USER,
+                "password": settings.MYSQL_PASSWORD,
+            }
+        )
+    else:
+        conn = pymysql.connect(
+            host=settings.MYSQL_HOST,
+            port=int(settings.MYSQL_PORT),
+            user=settings.MYSQL_USER,
+            password=settings.MYSQL_PASSWORD,
+            autocommit=True,
+            charset="utf8mb4",
+            client_flag=CLIENT.MULTI_STATEMENTS,
+        )
 
     try:
         with conn.cursor() as cur:
-            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{app_db}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
             cur.execute(f"CREATE DATABASE IF NOT EXISTS `{raw_db}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
+            cur.execute(f"CREATE DATABASE IF NOT EXISTS `{app_db}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci")
 
             cur.execute(f"USE `{raw_db}`")
             cur.execute("""
@@ -57,11 +83,9 @@ def main() -> None:
                 )
             """)
 
-            # Optional: run your shared schema file too
             run_sql_file(cur, sql)
 
         print("MySQL bootstrap complete.")
-        print(f"Created/checked databases: {raw_db}, {app_db}")
     finally:
         conn.close()
 
